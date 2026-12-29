@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Study Desk</title>
+<meta name="claude:search" content="A study companion with flashcards, a text summarizer, a focus timer and study tips. You can add cards, flip and review them, shorten notes to key sentences and time study sessions. Styled like ruled index cards.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e8ecf7;--card:#fff;--ink:#1b2247;--muted:#565e83;--blue:#2f46d0;--on:#fff;--hi:#ffd94a;--rule:#c9d3f0;--red:#e0575f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121630;--card:#1d2345;--ink:#eef0ff;--muted:#aab1d6;--blue:#98a8ff;--on:#121630;--rule:#343d70;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121630;--card:#1d2345;--ink:#eef0ff;--muted:#aab1d6;--blue:#98a8ff;--on:#121630;--rule:#343d70;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 'Source Sans 3',system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:28px 16px 48px}
+h1{font:800 clamp(2.4rem,9vw,4rem)/1 'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:-.02em}
+h2{font:800 1.5rem 'Bricolage Grotesque',system-ui,sans-serif;margin-bottom:10px}
+p.sub{color:var(--muted);margin:8px 0 22px}
+nav{display:flex;gap:4px;overflow-x:auto;padding:3px 3px 0}
+nav button{border-radius:12px 12px 0 0;background:transparent;color:var(--muted);border:0}
+nav button[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:inset 0 4px var(--hi)}
+section{background:var(--card);padding:22px;border-radius:0 0 16px 16px;min-height:420px}
+button,input,textarea,select{font:inherit;color:inherit;border-radius:10px;border:2px solid var(--rule);background:var(--card);padding:9px 14px}
+button{cursor:pointer;font-weight:600;white-space:nowrap}
+button.main{background:var(--blue);border-color:var(--blue);color:var(--on)}
+:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+input,textarea,select{width:100%}
+textarea{min-height:170px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;align-items:center}
+.row>input{flex:1 1 200px}
+.flip{width:100%;height:250px;perspective:1000px;border:0;padding:0;background:none;white-space:normal}
+.inner{display:block;position:relative;height:100%;transform-style:preserve-3d;transition:transform .5s}
+.flip.on .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:44px 24px 16px;overflow:auto;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:2px solid var(--rule);border-radius:14px;font:500 1.4rem 'Bricolage Grotesque',system-ui,sans-serif;background:linear-gradient(transparent 40px,var(--red) 40px 42px,transparent 42px),repeating-linear-gradient(var(--card) 0 31px,var(--rule) 31px 32px)}
+.back{transform:rotateY(180deg)}
+.bar{height:8px;background:var(--rule);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue);width:0}
+.time{font:800 clamp(4rem,20vw,7rem)/1.1 'Bricolage Grotesque',system-ui,sans-serif;text-align:center;font-variant-numeric:tabular-nums}
+.center{justify-content:center}
+ul{padding-left:20px}li{margin-bottom:10px}
+details{border-bottom:2px solid var(--rule);padding:12px 0}
+summary{font-weight:600;cursor:pointer}
+mark{background:var(--hi);color:#1b2247}
+.muted{color:var(--muted)}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.inner{transition:none}}
+.hero{position:relative;border-radius:18px;overflow:hidden;margin-bottom:12px;background:#27358f;color:#fff}
+.hero svg{display:block;width:100%;height:190px}
+.hero div{position:absolute;top:18px;left:20px;right:90px}
+.hero p{margin-top:6px}
+.hud{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center;background:var(--card);border-radius:14px;padding:14px;margin-bottom:16px}
+.hud .bar{grid-column:1/-1}
+.hud .bar i{background:var(--hi)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0 22px}
+.stats div{border:2px solid var(--rule);border-radius:12px;padding:12px}
+.stats b{display:block;font:800 1.9rem 'Bricolage Grotesque',system-ui,sans-serif}
+.week{display:flex;gap:6px;height:130px;align-items:flex-end;text-align:center;font-size:.8rem;margin-bottom:22px}
+.week span{flex:1}
+.week i{display:block;background:var(--blue);border-radius:6px 6px 0 0;min-height:3px}
+.list{list-style:none;padding:0;margin-bottom:22px}
+.list li{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:10px;margin:0}
+.list li.me{background:var(--hi);color:#1b2247;font-weight:600}
+#toast{position:fixed;bottom:0;left:50%;transform:translateX(-50%);margin-bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;width:max-content;max-width:92%}
+#toast:empty{display:none}
+.hero[data-s=night] svg>rect{fill:#0c1030}.hero[data-s=night] circle{fill:#eef0ff}.hero[data-s=night] path{fill:#1d4a55}
+.hero[data-s=sunset] svg>rect{fill:#8a3566}.hero[data-s=sunset] circle{fill:#ff9d4a}.hero[data-s=sunset] path{fill:#4a2757}
+.buddy{display:flex;gap:16px;align-items:center;margin-bottom:18px}.buddy svg{width:130px;flex:none}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0 20px}
+.tiles button,.tiles div{white-space:normal;padding:14px;text-align:center;border:2px solid var(--rule);border-radius:12px}
+.tiles b{display:block;font-size:2.2rem}.off{opacity:.4;filter:grayscale(1)}
+#opts button{display:block;width:100%;margin:8px 0;text-align:left;white-space:normal}
+#opts .yes{background:#bdecc8;color:#1b2247}#opts .no{background:#ffc9cc;color:#1b2247}
+#decks{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 10px}
+#decks button[aria-pressed=true]{background:var(--hi);border-color:var(--hi);color:#1b2247}
+#tag{font-weight:600;margin-bottom:6px}
+body{background-image:radial-gradient(circle at 10% 10%,#7c8cff33,transparent 35%),radial-gradient(circle at 90% 60%,#ffd94a33,transparent 35%);background-attachment:fixed}
+.hero circle{animation:glow 4s ease-in-out infinite alternate}
+.cloud{animation:drift 30s linear infinite alternate}
+@keyframes drift{to{transform:translateX(220px)}}
+@keyframes glow{to{opacity:.75}}
+button{transition:transform .12s}button:active{transform:scale(.96)}
+.confetti{position:fixed;top:-12px;width:9px;height:14px;pointer-events:none;animation:fall 1.8s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(700deg)}}
+@media(prefers-reduced-motion:reduce){.hero circle,.cloud{animation:none}.confetti{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+<svg viewBox="0 0 760 190" preserveAspectRatio="xMaxYMax slice" role="img" aria-label="Green hills at sunrise with a stack of books"><rect width="760" height="190" fill="#27358f"/><circle cx="640" cy="78" r="38" fill="#ffd94a"/><path d="M0 140Q130 80 270 135T520 120T760 115V190H0Z" fill="#2f8f7a"/><path d="M0 170Q180 115 380 165T760 150V190H0Z" fill="#1f6b59"/><g class="cloud" fill="#fff" opacity=".35"><ellipse cx="330" cy="32" rx="42" ry="11"/><ellipse cx="355" cy="24" rx="24" ry="11"/><ellipse cx="120" cy="100" rx="32" ry="8"/></g><g stroke="#fff" stroke-width="2"><rect x="600" y="156" width="100" height="18" rx="3" fill="#e0575f"/><rect x="610" y="138" width="88" height="18" rx="3" fill="#2f46d0"/><rect x="604" y="120" width="82" height="18" rx="3" fill="#e8a020"/></g></svg>
+<div><h1>Study Desk</h1><p>Learn a little today. Level up as you go.</p></div>
+</header>
+<div class="hud">
+<strong id="level"></strong><button id="claim" class="main"></button>
+<div class="bar"><i id="xpbar"></i></div>
+<span class="muted" id="xptext"></span><span id="streak"></span>
+</div>
+<nav role="tablist" id="tabs">
+<button role="tab" data-t="cards">Flashcards</button>
+<button role="tab" data-t="quiz">Quiz</button>
+<button role="tab" data-t="plan">Planner</button>
+<button role="tab" data-t="shop">Rewards</button>
+<button role="tab" data-t="sum">Summarizer</button>
+<button role="tab" data-t="timer">Focus timer</button>
+<button role="tab" data-t="tips">Study tips</button>
+<button role="tab" data-t="me">My progress</button>
+</nav>
+
+<section id="cards">
+<div id="decks"></div><p id="tag"></p>
+<button class="flip" id="flip" aria-label="Flip card"><span class="inner"><span class="face" id="front"></span><span class="face back" id="back"></span></span></button>
+<div class="row center"><button id="again">Review again</button><button id="got" class="main">I knew it</button><button id="shuffle">Shuffle</button><button id="del">Delete card</button></div>
+<div class="bar"><i id="prog"></i></div>
+<p class="muted" id="stat" aria-live="polite"></p>
+<h2 style="margin-top:22px">Add a card</h2>
+<div class="row"><input id="q" placeholder="Question" aria-label="Question"><input id="a" placeholder="Answer" aria-label="Answer"><button id="add" class="main">Add card</button></div>
+<button id="reset">Start a new round</button>
+</section>
+
+<section id="sum" hidden>
+<h2>Summarizer</h2>
+<p class="muted">Paste your notes. It picks out the most important sentences, using your own text.</p>
+<textarea id="notes" aria-label="Your notes" placeholder="Paste at least a few sentences here"></textarea>
+<div class="row"><select id="len" aria-label="Summary length" style="width:auto"><option value="3">3 sentences</option><option value="5" selected>5 sentences</option><option value="8">8 sentences</option></select><button id="go" class="main">Summarize</button></div>
+<div id="out" aria-live="polite"></div>
+</section>
+
+<section id="timer" hidden>
+<h2 id="mode">Focus session</h2>
+<div class="time" id="clock">25:00</div>
+<div class="row center"><button id="start" class="main">Start</button><button id="stop">Reset</button></div>
+<div class="row center"><button data-m="25">25 min focus</button><button data-m="50">50 min focus</button><button data-m="5">5 min break</button></div>
+<p class="muted" id="done" style="text-align:center">Sessions finished: 0</p>
+</section>
+
+<section id="tips" hidden>
+<h2>Study tips that work</h2>
+<details open><summary>Test yourself before rereading</summary><p>Close the book and write what you remember. Then check what you missed.</p></details>
+<details><summary>Space it out</summary><p>Review after 1 day, 3 days and 1 week instead of cramming once.</p></details>
+<details><summary>Mix your problems</summary><p>Practise different kinds of questions together, so you learn to choose the method.</p></details>
+<details><summary>Explain it to someone</summary><p>Teach the idea in simple words. Where you get stuck is what to study next.</p></details>
+<details><summary>For programming, type it yourself</summary><p>Read an example, hide it, then write it again and change something.</p></details>
+<details><summary>Sleep and move</summary><p>Sleep helps memory, and a short walk between sessions helps you reset.</p></details>
+</section>
+<section id="quiz" hidden><h2>Quick quiz</h2><p class="muted">Questions come from your flashcards.</p><h2 id="qq" style="margin-top:16px"></h2><div id="opts"></div><button id="next" class="main">Next question</button></section>
+<section id="plan" hidden><h2>Study planner</h2><div class="row"><input id="task" placeholder="What will you study?" aria-label="New task"><button id="addtask" class="main">Add task</button></div><ul class="list" id="tasks"></ul></section>
+<section id="shop" hidden>
+<div class="buddy"><svg viewBox="0 0 120 130" role="img" aria-label="Your owl study buddy"><ellipse cx="60" cy="78" rx="42" ry="48" fill="#9a6a43"/><ellipse cx="60" cy="94" rx="27" ry="29" fill="#f3dfb8"/><path d="M24 50L27 20L50 36M96 50L93 20L70 36" fill="#9a6a43"/><circle cx="43" cy="57" r="17" fill="#fff"/><circle cx="77" cy="57" r="17" fill="#fff"/><circle cx="45" cy="59" r="7" fill="#1b2247"/><circle cx="75" cy="59" r="7" fill="#1b2247"/><path d="M52 70H68L60 82Z" fill="#ffb020"/><g id="cap"><path d="M22 29L60 14L98 29L60 43Z" fill="#1b2247"/><path d="M92 31V55" stroke="#ffd94a" stroke-width="4"/></g><g id="specs" fill="none" stroke="#e0575f" stroke-width="4"><circle cx="43" cy="57" r="18"/><circle cx="77" cy="57" r="18"/></g></svg><div><h2 id="coins"></h2><p id="boost"></p></div></div>
+<h2>Shop</h2><p class="muted">Spend coins from your daily reward and quizzes.</p><div class="tiles" id="items"></div>
+<h2>Badges</h2><div class="tiles" id="badges"></div>
+</section>
+<section id="me" hidden>
+<h2>Today’s quests</h2><ul class="list" id="quests"></ul>
+<h2>Your stats</h2><div class="stats" id="statbox"></div>
+<h2>Last 7 days</h2><div class="week" id="week"></div>
+<h2>Rank ladder</h2><ul class="list" id="ranks"></ul>
+<h2>Your best days</h2><ul class="list" id="best"></ul>
+</section>
+</main>
+<div id="toast" role="status"></div>
+<script>
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+
+function tab(t){document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==t);document.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t))}
+$('tabs').onclick=e=>{if(e.target.dataset.t)tab(e.target.dataset.t)};
+tab('cards');
+
+let cards=load('cards',[
+{q:'What is encapsulation?',a:'Keeping data and the methods that use it together, and hiding the internal details.'},
+{q:'Time complexity of binary search?',a:'O(log n)'},
+{q:'What does JVM stand for?',a:'Java Virtual Machine'}]);
+let queue=cards.slice(),known=0;
+function show(){
+  $('tag').textContent=queue[0]?queue[0].c||'My cards':'';
+  const c=queue[0];$('flip').classList.remove('on');
+  $('front').textContent=c?c.q:cards.length?'Round complete. Well done!':'Add your first card below.';
+  $('back').textContent=c?c.a:'';
+  const total=known+queue.length;
+  $('prog').style.width=(total?known/total*100:0)+'%';
+  $('stat').textContent=`${known} known, ${queue.length} left. Tap the card to flip it.`;
+  $('again').disabled=$('got').disabled=$('del').disabled=!c;
+}
+let deck='All';
+const restart=()=>{queue=cards.filter(c=>deck==='All'||(c.c||'My cards')===deck);known=0;show()};
+$('flip').onclick=()=>{if(queue[0])$('flip').classList.toggle('on')};
+$('got').onclick=()=>{queue.shift();known++;show()};
+$('again').onclick=()=>{queue.push(queue.shift());show()};
+$('del').onclick=()=>{const c=queue.shift();cards.splice(cards.indexOf(c),1);save('cards',cards);show()};
+$('shuffle').onclick=()=>{for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}show()};
+$('reset').onclick=restart;
+$('add').onclick=()=>{const q=$('q').value.trim(),a=$('a').value.trim();if(!q||!a){$('stat').textContent='Type both a question and an answer.';return}const c={q,a};cards.push(c);queue.push(c);save('cards',cards);$('q').value=$('a').value='';show()};
+show();
+
+const stop=new Set('the a an and or but of to in on for is are was were be been it its this that these those with as by at from can will has have had not they their we you he she which also than then so such into'.split(' '));
+$('go').onclick=()=>{
+  const s=($('notes').value.match(/[^.!?\n]+[.!?]*/g)||[]).map(x=>x.trim()).filter(x=>x.length>20);
+  const out=$('out');out.textContent='';
+  const n=+$('len').value;
+  if(s.length<=n){out.textContent=`Add more text: you need more than ${n} sentences to shorten it.`;return}
+  const words=x=>(x.toLowerCase().match(/\p{L}+/gu)||[]).filter(w=>w.length>2&&!stop.has(w));
+  const f=new Map();s.forEach(x=>words(x).forEach(w=>f.set(w,(f.get(w)||0)+1)));
+  const top=s.map((x,i)=>{const w=words(x);return{i,x,v:w.reduce((t,k)=>t+f.get(k),0)/(w.length||1)}}).sort((a,b)=>b.v-a.v).slice(0,n).sort((a,b)=>a.i-b.i);
+  const ul=document.createElement('ul');
+  top.forEach(t=>{const li=document.createElement('li');li.textContent=t.x;ul.append(li)});
+  const k=document.createElement('p');k.append('Key words: ');
+  [...f].sort((a,b)=>b[1]-a[1]).slice(0,6).forEach(([w])=>{const m=document.createElement('mark');m.textContent=w;k.append(m,' ')});
+  out.append(ul,k);
+};
+
+let mins=25,left=1500,end=0,tick=null,sessions=load('sessions',0);
+const draw=()=>{$('clock').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');$('start').textContent=tick?'Pause':'Start';$('done').textContent='Sessions finished: '+sessions};
+const halt=()=>{clearInterval(tick);tick=null};
+function set(m){halt();mins=m;left=m*60;$('mode').textContent=m===5?'Break time':'Focus session';draw()}
+$('start').onclick=()=>{
+  if(tick){halt();draw();return}
+  if(!left)left=mins*60;
+  end=Date.now()+left*1000;
+  tick=setInterval(()=>{left=Math.max(0,Math.round((end-Date.now())/1000));if(!left){halt();if(mins>5){sessions++;save('sessions',sessions);focusReward(mins)}$('mode').textContent='Time is up'}draw()},250);
+  draw();
+};
+$('stop').onclick=()=>set(mins);
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>set(+b.dataset.m));
+draw();
+</script>
+<script>
+const key=(back=0)=>{const d=new Date();d.setDate(d.getDate()-back);return d.toLocaleDateString('en-CA')};
+const game=Object.assign({xp:0,known:0,minutes:0,days:{}},load('game',{}));
+const today=()=>game.days[key()]??={xp:0,cards:[],added:0,focus:0,sum:false,claimed:false};
+const RANKS=[[1,'🌱 Seedling'],[3,'🧭 Explorer'],[5,'📘 Scholar'],[8,'🥈 Expert'],[12,'🥇 Master'],[20,'👑 Legend']];
+const level=()=>Math.floor(game.xp/100)+1;
+const rank=()=>RANKS.filter(r=>level()>=r[0]).pop()[1];
+const streak=()=>{let i=game.days[key()]?.xp?0:1,n=0;while(game.days[key(i)]?.xp){n++;i++}return n};
+let timeout;
+function toast(t){if(/^(\ud83c\udf89|\ud83c\udf81)/.test(t))window.party?.();$('toast').textContent=t;clearTimeout(timeout);timeout=setTimeout(()=>$('toast').textContent='',2800)}
+function earn(n,why){const before=level();if(Date.now()<game.boost)n*=2;game.xp+=n;today().xp+=n;toast(level()>before?`🎉 Level ${level()} reached!`:`+${n} XP: ${why}`);render()}
+function focusReward(m){game.minutes+=m;today().focus++;earn(m,'focus session')}
+const row=(a,b,me)=>`<li class="${me?'me':''}"><span>${a}</span><span>${b}</span></li>`;
+function render(){
+ const t=today(),s=streak();save('game',game);
+ $('level').textContent=`Level ${level()} · ${rank()}`;
+ $('xpbar').style.width=game.xp%100+'%';
+ $('xptext').textContent=`${100-game.xp%100} XP to the next level`;
+ $('streak').textContent=`🔥 ${s} day streak`;
+ $('claim').disabled=t.claimed;
+ $('claim').textContent=t.claimed?'Come back tomorrow':'🎁 Claim daily reward';
+ $('quests').innerHTML=[['Know 5 cards',t.cards.length,5],['Finish 1 focus session',t.focus,1],['Summarize some notes',+t.sum,1]].map(([q,v,g])=>row((v>=g?'✅ ':'⬜ ')+q,`${Math.min(v,g)}/${g}`)).join('');
+ $('statbox').innerHTML=[[game.xp,'total XP'],[s,'day streak'],[game.known,'cards known'],[game.minutes,'focus minutes']].map(([v,l])=>`<div><b>${v}</b>${l}</div>`).join('');
+ const week=[6,5,4,3,2,1,0].map(i=>[i,game.days[key(i)]?.xp||0]),max=Math.max(1,...week.map(w=>w[1]));
+ $('week').innerHTML=week.map(([i,x])=>`<span>${x}<i style="height:${x/max*80}px"></i>${new Date(key(i)+'T12:00').toLocaleDateString('en',{weekday:'short'})}</span>`).join('');
+ $('ranks').innerHTML=RANKS.map(([l,n])=>row(n,'Level '+l,n===rank())).join('');
+ $('best').innerHTML=Object.entries(game.days).filter(d=>d[1].xp).sort((a,b)=>b[1].xp-a[1].xp).slice(0,5).map(([d,v],i)=>row(`${['🥇','🥈','🥉','4.','5.'][i]} ${d}`,v.xp+' XP',d===key())).join('')||row('Earn XP to start your ranking','');
+ window.extra?.();
+}
+$('claim').onclick=()=>{const t=today();if(t.claimed)return;t.claimed=true;earn(20,'daily reward');const s=streak(),c=(25+5*Math.min(s,6))*(s%7?1:2);game.coins+=c;game.boost=Date.now()+600000;render();toast(`🎁 ${c} coins and double XP for 10 minutes!`)};
+$('got').addEventListener('click',()=>{const c=queue[0],t=today();if(c&&!t.cards.includes(c.q)){t.cards.push(c.q);game.known++;earn(10,'card known')}},true);
+let count=0;
+$('add').addEventListener('click',()=>count=cards.length,true);
+$('add').addEventListener('click',()=>{if(cards.length>count&&today().added<5){today().added++;earn(5,'new card')}});
+$('go').addEventListener('click',()=>{if($('out').querySelector('ul')&&!today().sum){today().sum=true;earn(15,'notes summarized')}});
+render();
+</script>
+<script>
+game.coins??=0;game.boost??=0;game.owned??=['sunrise'];game.scene??='sunrise';game.wear??={};game.quiz??=0;
+const ITEMS=[['sunrise','🌅','Sunrise banner',0],['sunset','🌇','Sunset banner',60],['night','🌙','Night banner',80],['cap','🎓','Owl graduation cap',100],['specs','👓','Owl glasses',50]];
+const isScene=id=>['sunrise','sunset','night'].includes(id);
+function buy(id,price){
+ if(!game.owned.includes(id)){if(game.coins<price){toast(`You need ${price-game.coins} more coins`);return}game.coins-=price;game.owned.push(id);if(!isScene(id))game.wear[id]=true}
+ else if(!isScene(id))game.wear[id]=!game.wear[id];
+ if(isScene(id))game.scene=id;
+ render();
+}
+window.extra=()=>{
+ document.querySelector('.hero').dataset.s=game.scene;
+ $('cap').style.display=game.wear.cap?'':'none';$('specs').style.display=game.wear.specs?'':'none';
+ $('coins').textContent=`🪙 ${game.coins} coins`;
+ const m=Math.ceil((game.boost-Date.now())/60000);
+ $('boost').textContent=m>0?`Double XP: ${m} min left`:'Claim your daily reward for coins and double XP.';
+ $('items').innerHTML='';
+ ITEMS.forEach(([id,icon,name,price])=>{const b=document.createElement('button'),has=game.owned.includes(id);const state=!has?price+' coins':isScene(id)?(game.scene===id?'In use':'Use'):game.wear[id]?'Take off':'Wear';b.innerHTML=`<b>${icon}</b>${name}<br><small>${state}</small>`;b.onclick=()=>buy(id,price);$('items').append(b)});
+ $('badges').innerHTML=[['👣','First steps: earn XP',game.xp>0],['🔥','3 day streak',streak()>=3],['🧠','Know 25 cards',game.known>=25],['⏱️','100 focus minutes',game.minutes>=100],['🎯','20 quiz answers right',game.quiz>=20],['🏆','Reach level 10',level()>=10]].map(([i,n,ok])=>`<div class="${ok?'':'off'}"><b>${i}</b>${n}</div>`).join('');
+};
+const mix=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+function ask(){
+ const box=$('opts');box.textContent='';
+ const c=mix(cards)[0];
+ let answers=[...new Set(cards.filter(x=>x.c===c?.c).map(x=>x.a))];
+ if(answers.length<4)answers=[...new Set(cards.map(x=>x.a))];
+ if(answers.length<3){$('qq').textContent='Add at least 3 cards with different answers to start.';return}
+ $('qq').textContent=c.q;
+ mix([c.a,...mix(answers.filter(a=>a!==c.a)).slice(0,3)]).forEach(a=>{const b=document.createElement('button');b.textContent=a;b.onclick=()=>{
+  [...box.children].forEach(x=>{x.disabled=true;if(x.textContent===c.a)x.className='yes'});
+  if(a!==c.a){b.className='no';return}
+  game.quiz++;const t=today();t.quiz=(t.quiz||0)+1;
+  if(t.quiz<=20){game.coins+=2;earn(5,'correct answer')}else{toast('Correct! Daily quiz rewards are used up.');render()}
+ };box.append(b)});
+}
+$('next').onclick=ask;document.querySelector('[data-t=quiz]').addEventListener('click',ask);
+let tasks=load('tasks',[]);
+function list(){
+ save('tasks',tasks);$('tasks').textContent='';
+ tasks.forEach((k,i)=>{const li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('button');s.textContent=k;b.textContent='Done';
+  b.onclick=()=>{tasks.splice(i,1);list();const t=today();t.tasks=(t.tasks||0)+1;if(t.tasks<=5)earn(5,'task finished')};
+  li.append(s,b);$('tasks').append(li)});
+}
+$('addtask').onclick=()=>{const v=$('task').value.trim();if(v){tasks.push(v);$('task').value='';list()}};
+list();render();setInterval(()=>{if(game.boost&&!$('shop').hidden)extra()},30000);
+</script>
+<script>
+const PACK={
+'🌍 Geography':`Capital of Rwanda?|Kigali
+Largest ocean?|Pacific Ocean
+Largest continent?|Asia
+Highest mountain above sea level?|Mount Everest
+Capital of Japan?|Tokyo
+Capital of Canada?|Ottawa
+Capital of Australia?|Canberra
+Highest mountain in Africa?|Kilimanjaro
+Largest country by area?|Russia
+Capital of Kenya?|Nairobi`,
+'🔬 Science':`Chemical formula of water?|H₂O
+Planet known as the Red Planet?|Mars
+Gas plants take in for photosynthesis?|Carbon dioxide
+Powerhouse of the cell?|Mitochondrion
+Chemical symbol for gold?|Au
+Largest planet in our solar system?|Jupiter
+SI unit of force?|Newton
+pH of pure water at 25 °C?|7
+Molecule that carries genetic information in humans?|DNA
+Centre of an atom?|Nucleus`,
+'📐 Maths':`Value of pi to two decimals?|3.14
+Sum of angles in a triangle?|180°
+Smallest prime number?|2
+Square root of 144?|12
+Derivative of x²?|2x
+7 × 8?|56
+Area of a circle?|πr²
+Pythagorean theorem?|a² + b² = c²
+log₁₀ of 1000?|3
+5 factorial?|120`,
+'💻 Computing':`What does CPU stand for?|Central Processing Unit
+What does RAM stand for?|Random Access Memory
+Bits in one byte?|8
+What does HTML stand for?|HyperText Markup Language
+Data structure that is last in, first out?|Stack
+Data structure that is first in, first out?|Queue
+Binary form of decimal 5?|101
+Keyword to inherit a class in Java?|extends
+Operator that gets an address in C++?|&
+Language mainly used to style web pages?|CSS`,
+'📜 History':`Year Rwanda became independent?|1962
+Year World War II ended?|1945
+First person to walk on the Moon?|Neil Armstrong
+Civilisation that built the pyramids of Giza?|Ancient Egyptians
+Year the Berlin Wall fell?|1989
+First President of independent Ghana?|Kwame Nkrumah
+South African President elected in 1994?|Nelson Mandela
+Inventor associated with the movable-type press in Europe?|Johannes Gutenberg
+Year the United Nations was founded?|1945
+Empire ruled by Julius Caesar’s heir Augustus?|Roman Empire`,
+'💼 Business':`Money left after all costs are paid?|Profit
+What a business owns?|Assets
+What a business owes?|Liabilities
+Accounting equation?|Assets = Liabilities + Equity
+Report that checks total debits equal total credits?|Trial balance
+Record that groups transactions by account?|Ledger
+Person who starts a business and takes its risk?|Entrepreneur
+Amount of a good buyers want to purchase?|Demand
+A general rise in prices over time?|Inflation
+Plan for expected income and spending?|Budget`};
+if(!game.pack){const have=new Set(cards.map(c=>c.q));Object.entries(PACK).forEach(([c,t])=>t.split('\n').forEach(l=>{const [q,a]=l.split('|');if(!have.has(q))cards.push({q,a,c})}));save('cards',cards);game.pack=1;save('game',game)}
+function decks(){
+ $('decks').textContent='';
+ ['All',...new Set(cards.map(c=>c.c||'My cards'))].forEach(d=>{const b=document.createElement('button');b.textContent=d;b.setAttribute('aria-pressed',d===deck);b.onclick=()=>{deck=d;decks();restart();$('shuffle').click()};$('decks').append(b)});
+}
+window.party=()=>{for(let i=0;i<60;i++){const s=document.createElement('i');s.className='confetti';s.style.cssText=`left:${Math.random()*100}vw;background:hsl(${Math.random()*360} 80% 60%);animation-delay:${Math.random()*.5}s`;document.body.append(s);setTimeout(()=>s.remove(),2500)}};
+document.addEventListener('keydown',e=>{if($('cards').hidden||e.target.closest('input,textarea,button,select'))return;
+ if(e.key===' '){e.preventDefault();$('flip').click()}
+ if(e.key==='ArrowRight')$('got').click();
+ if(e.key==='ArrowLeft')$('again').click()});
+$('add').addEventListener('click',decks);
+decks();restart();
+</script>
+</body>
+</html>
